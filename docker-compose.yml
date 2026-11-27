@@ -3,4 +3,19 @@ services:
     build: .
     ports:
       - "3001:80"
+    depends_on:
+      - backend
     restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      # Periodos y año a consultar en uns.edu.ar (por defecto el año actual)
+      - PERIODOS=Anual,Primer Cuatrimestre,Segundo Cuatrimestre,Semanal
+      - REFRESCO_HORAS=6
+    volumes:
+      - cache:/data
+    restart: unless-stopped
+
+volumes:
+  cache:

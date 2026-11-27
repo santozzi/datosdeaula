@@ -1,25 +1,22 @@
-import { useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import logo from "./assets/logo.png";
 import "./App.css";
 
-/* import { Rangos } from './components/Rangos'
-import RangosHeader from './components/RangosHeader/RangosHeader' */
 import {
-  filtrarPorAula,
   filtrarPorEdificio,
-  pasarAAulaReservaArray,
-  AulaReserva,
-  filtroPorDia,
-  filtrarPorHora,
-  filtroPorHoraYDia,
-  pasarAAulaReservaArrayPorDia,
+  filtrarPorDia,
   aulaSeparadaPorDia,
-  filtrarPorPeriodo,
   PeriodoReserva,
   filtrarPorHoraCheckbox,
   obtenerEdificios,
+  armarAulasPorDia,
+  claseDePeriodo,
+  DatosAulas,
+  ProgresoCarga,
+  DIAS,
+  fechaDelDia,
 } from "./models/aula.model.ts";
-import React from "react";
+
 export interface HorasCheckbox {
   hora8: boolean;
   hora9: boolean;
@@ -37,14 +34,35 @@ export interface HorasCheckbox {
   hora21: boolean;
   hora22: boolean;
 }
+
+const HORAS = Array.from({ length: 15 }, (_, i) => i + 8);
+
+// "2026-10-27" -> "27/10"
+const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+// El sitio de la UNS envía textos en mayúsculas con las letras acentuadas en
+// minúscula (p. ej. "QUíMICA"); esas palabras se pasan completas a mayúsculas.
+const corregirMayusculas = (texto: string) =>
+  texto.replace(/\S+/g, (palabra) =>
+    /[A-Z]/.test(palabra) && !/[a-z]/.test(palabra) ? palabra.toLocaleUpperCase("es-AR") : palabra
+  );
+
+const hoy = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+};
+
 function App() {
-  const [aulas, setAulas] = useState<AulaReserva[]>([]);
-  const [periodo, setPeriodo] = useState<string>("");
-  const [aulaReserva, setAulaReserva] = useState<aulaSeparadaPorDia[]>([]);
+  const [datos, setDatos] = useState<DatosAulas | null>(null);
+  const [progreso, setProgreso] = useState<ProgresoCarga | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
+  const [actualizando, setActualizando] = useState<ProgresoCarga | null>(null);
+  const [errorActualizar, setErrorActualizar] = useState<string | null>(null);
   const [edificio, setEdificio] = useState<string>("");
-  const [aula, setAula] = useState<string>("");
-  const [edificios, setEdificios] = useState<string[]>([]);
   const [diaDelaSemana, setDiaDelaSemana] = useState<string>("");
+  const [fecha, setFecha] = useState<string>(hoy());
   const [hora, setHora] = useState<HorasCheckbox>({
     hora8: false,
     hora9: false,
@@ -62,243 +80,310 @@ function App() {
     hora21: false,
     hora22: false,
   });
-  const [files, setFiles] = useState<FileList | null>(null);
 
-  const handleEdificio = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const { value } = e.target;
-    
+  // Mientras el backend descarga la información responde 503 con el progreso.
+  useEffect(() => {
+    let cancelado = false;
+    let espera: ReturnType<typeof setTimeout>;
+    const cargar = async () => {
+      try {
+        const res = await fetch("/api/aulas");
+        const cuerpo = await res.json();
+        if (cancelado) return;
+        if (res.ok) {
+          setDatos(cuerpo);
+          return;
+        }
+        setProgreso(cuerpo);
+        if (cuerpo.error && !cuerpo.cargando) {
+          setErrorCarga(cuerpo.error);
+          return;
+        }
+      } catch {
+        if (cancelado) return;
+      }
+      espera = setTimeout(cargar, 2000);
+    };
+    setErrorCarga(null);
+    cargar();
+    return () => {
+      cancelado = true;
+      clearTimeout(espera);
+    };
+  }, [intento]);
 
-    setEdificio(value);
-  }
+  const edificios = useMemo(() => (datos ? obtenerEdificios(datos) : []), [datos]);
 
-  const handleDias = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const { value } = e.target;
+  const aulasPorDia = useMemo(
+    () => (datos ? armarAulasPorDia(datos, fecha) : []),
+    [datos, fecha]
+  );
 
+  const aulaReserva = useMemo(() => {
+    let reservasFiltradas = aulasPorDia;
+    if (edificio != "") reservasFiltradas = filtrarPorEdificio(edificio, reservasFiltradas);
+    if (diaDelaSemana != "") reservasFiltradas = filtrarPorDia(diaDelaSemana, reservasFiltradas);
+    return filtrarPorHoraCheckbox(hora, reservasFiltradas);
+  }, [aulasPorDia, edificio, diaDelaSemana, hora]);
 
-    setDiaDelaSemana(value);
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files: FileList | null = event.target.files;
-    if (files && files.length > 0) {
-      setFiles(files);
+  // Pide al backend que vuelva a descargar todo y espera a que termine.
+  const actualizar = async () => {
+    setErrorActualizar(null);
+    try {
+      let estado: ProgresoCarga = await (await fetch("/api/actualizar", { method: "POST" })).json();
+      setActualizando(estado);
+      while (estado.cargando) {
+        await new Promise((r) => setTimeout(r, 1500));
+        estado = await (await fetch("/api/estado")).json();
+        setActualizando(estado);
+      }
+      if (estado.error) {
+        setErrorActualizar(estado.error);
+      } else {
+        const res = await fetch("/api/aulas");
+        if (res.ok) setDatos(await res.json());
+      }
+    } catch {
+      setErrorActualizar("No se pudo conectar con el servidor");
+    } finally {
+      setActualizando(null);
     }
   };
 
-  const handleHora = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleHora = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
     setHora((prevState) => ({
       ...prevState,
       [name]: checked,
     }));
   };
-  useEffect(() => {
-    if (files == null) return;
-    //const filesArray = Array.from(files);
-    obtenerEdificios(files).then((edificios) => {
-      if(edificios != undefined)
-          setEdificios(edificios);
-    }
+
+  const hayFiltros =
+    edificio != "" || diaDelaSemana != "" || Object.values(hora).some(Boolean);
+
+  const limpiarFiltros = () => {
+    setEdificio("");
+    setDiaDelaSemana("");
+    setHora((prev) =>
+      Object.fromEntries(Object.keys(prev).map((k) => [k, false])) as unknown as HorasCheckbox
     );
-    pasarAAulaReservaArrayPorDia(files)
-      .then((aula: any) => {
-        //console.log("reservas", aula);
+  };
 
-        let reservasFiltradas:aulaSeparadaPorDia[] = aula;
-        if (edificio != "") {
-          reservasFiltradas = filtrarPorEdificio(edificio, reservasFiltradas);
-        } 
-        reservasFiltradas = filtrarPorHoraCheckbox(hora, reservasFiltradas);
-        
-        const aulaencontrada= reservasFiltradas.filter((aula) => {
-          return aula.aula == "16" && aula.diaDeLaSemana == "Miércoles" && aula.edificio == "PALIHUE - COMPLEJO NUEVO";
-        })
-       
-        
-        if(aulaencontrada != undefined)
-          setAulaReserva(reservasFiltradas);
-      
-  
-        //setAulaReserva(filtrarPorAula("11", reservasFiltradas));
-      })
+  const encabezado = (
+    <header className="encabezado">
+      <div className="encabezado-contenido">
+        <div className="marca">
+          <img className="logo" src={logo} alt="" />
+          <div>
+            <h1>Aula Libre</h1>
+            <p className="subtitulo">Disponibilidad de aulas · Universidad Nacional del Sur</p>
+          </div>
+        </div>
+        {datos && (
+          <div className="estado-datos">
+            <span className="actualizado">
+              Actualizado el{" "}
+              {new Date(datos.actualizado).toLocaleString("es-AR", {
+                hour12: false,
+                dateStyle: "short",
+                timeStyle: "short",
+              })}
+            </span>
+            <button className="boton boton-primario" onClick={actualizar} disabled={actualizando != null}>
+              <span className={`icono-actualizar ${actualizando ? "girando" : ""}`} aria-hidden="true">↻</span>
+              {actualizando
+                ? `Actualizando… ${actualizando.total > 0 ? Math.round((actualizando.hechas / actualizando.total) * 100) : 0}%`
+                : "Actualizar"}
+            </button>
+          </div>
+        )}
+      </div>
+      {actualizando && actualizando.total > 0 && (
+        <div className="barra barra-encabezado">
+          <div
+            className="barra-relleno"
+            style={{ width: `${Math.round((actualizando.hechas / actualizando.total) * 100)}%` }}
+          ></div>
+        </div>
+      )}
+    </header>
+  );
 
-      .catch((error) => {
-        console.error("Error al pasar a reservas array:", error);
-      });
-  }, [hora, files,edificio]);
+  if (!datos) {
+    const porcentaje =
+      progreso && progreso.total > 0
+        ? Math.round((progreso.hechas / progreso.total) * 100)
+        : 0;
+    return (
+      <>
+        {encabezado}
+        <main className="contenido">
+          <section className="panel cargando">
+            {errorCarga ? (
+              <>
+                <div className="icono-error" aria-hidden="true">!</div>
+                <h2>No se pudo obtener la información de aulas</h2>
+                <p className="texto-secundario">{errorCarga}</p>
+                <button className="boton boton-primario" onClick={() => setIntento((i) => i + 1)}>
+                  Reintentar
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="spinner" aria-hidden="true"></div>
+                <h2>Cargando información de aulas y horarios</h2>
+                {progreso && progreso.total > 0 && (
+                  <>
+                    <div className="barra" role="progressbar" aria-valuenow={porcentaje} aria-valuemin={0} aria-valuemax={100}>
+                      <div className="barra-relleno" style={{ width: `${porcentaje}%` }}></div>
+                    </div>
+                    <p className="texto-secundario">
+                      {progreso.hechas} de {progreso.total} consultas · {porcentaje}%
+                    </p>
+                  </>
+                )}
+                <p className="texto-secundario">La primera carga puede tardar unos minutos.</p>
+              </>
+            )}
+          </section>
+        </main>
+      </>
+    );
+  }
 
   return (
-    <> <header>
-        <div className="logo"><img src={logo} alt="logo" /></div>
-        <h1>Aula Libre !!</h1>
-        
-      </header>
-      <main>
-    <div className="container-principal">
-     
+    <>
+      {encabezado}
+      <main className="contenido">
+        {errorActualizar && (
+          <div className="aviso-error">No se pudo actualizar: {errorActualizar}</div>
+        )}
 
-      {/*      <RangosHeader />
-     <Rangos /> */}
-     
-      <div className="herramientas"> 
-        <div className="colores">
-          <div className="color pc-color">Primer Cuatrimestre</div>
-          <div className="color anual-color">Anual</div>
-          <div className="color semanal-color">Semanal</div>
-          <div className="color libre-color">Libre</div>
-        </div>
-        <input
-          type="file"
-          name="file"
-          id="file"
-          multiple
-          accept=".xls"
-          onChange={handleFileChange}
-        />
-        <div className="edificios-dias">
-    
-        <select name="edificios" id="edificios" onChange={handleEdificio}>
-        <option value="">Seleccione un edificio</option>
-          {
-            edificios.map((edificio, index) => {
-              return (
-                <option key={"edificio"+index} value={edificio}>
-                  {edificio}
-                </option>
-              );
-            })}
+        <section className="panel filtros">
+          <div className="campos">
+            <label className="campo">
+              <span className="campo-etiqueta">Edificio</span>
+              <select name="edificios" id="edificios" value={edificio} onChange={(e) => setEdificio(e.target.value)}>
+                <option value="">Todos los edificios</option>
+                {edificios.map((edificio, index) => (
+                  <option key={"edificio" + index} value={edificio}>
+                    {edificio}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="campo">
+              <span className="campo-etiqueta">Día</span>
+              <select name="dias" id="dias" value={diaDelaSemana} onChange={(e) => setDiaDelaSemana(e.target.value)}>
+                <option value="">Todos los días</option>
+                {DIAS.map((dia) => (
+                  <option key={dia} value={dia}>{dia}</option>
+                ))}
+              </select>
+            </label>
+            <label className="campo">
+              <span className="campo-etiqueta">Semana del</span>
+              <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} />
+              <span className="campo-ayuda" title="Solo se cuentan las reservas vigentes en esa semana">
+                Del lun {diaMes(fechaDelDia(fecha, "Lunes"))} al dom{" "}
+                {diaMes(fechaDelDia(fecha, "Domingo"))}
+                {fecha != hoy() && (
+                  <button type="button" className="boton-enlace" onClick={() => setFecha(hoy())}>
+                    Volver a hoy
+                  </button>
+                )}
+              </span>
+            </label>
+          </div>
 
-         </select>
-        <select name="dias" id="dias" onChange={handleDias}>
-          <option value="">Seleccione un dia</option>
-          <option value="Lunes">Lunes</option>
-          <option value="Martes">Martes</option>
-          <option value="Miércoles">Miércoles</option>
-          <option value="Jueves">Jueves</option>
-          <option value="Viernes">Viernes</option>
-          <option value="Sábado">Sábado</option>
-        </select>
-        </div>
-        <div className="checkboxs">
-          <div className="input-label">
-          <label htmlFor="hora8">8</label>
-          <input type="checkbox" name="hora8" id="8" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-
-          <label htmlFor="hora9">9</label>
-          <input type="checkbox" name="hora9" id="9" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora10">10</label>
-          <input type="checkbox" name="hora10" id="10" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora11">11</label>
-          <input type="checkbox" name="hora11" id="11" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora12">12</label>
-          <input type="checkbox" name="hora12" id="12" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora13">13</label>
-          <input type="checkbox" name="hora13" id="13" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora14">14</label>
-          <input type="checkbox" name="hora14" id="14" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora15">15</label>
-          <input type="checkbox" name="hora15" id="15" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora16">16</label>
-          <input type="checkbox" name="hora16" id="16" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora17">17</label>
-          <input type="checkbox" name="hora17" id="17" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora18">18</label>
-          <input type="checkbox" name="hora18" id="18" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora19">19</label>
-          <input type="checkbox" name="hora19" id="19" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora20">20</label>
-          <input type="checkbox" name="hora20" id="20" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora21">21</label>
-          <input type="checkbox" name="hora21" id="21" onChange={handleHora} />
-          </div>
-          <div className="input-label">
-          <label htmlFor="hora22">22</label>
-          <input type="checkbox" name="hora22" id="22" onChange={handleHora} />
-          </div>
-        </div>
-      </div>
-     
-      {files != null &&
-        aulaReserva.map((aula: aulaSeparadaPorDia, index) => {
-          return (
-            <React.Fragment key={"aulas" + index}>
-            {(aula.diaDeLaSemana == diaDelaSemana || diaDelaSemana == "") && (
-            <div key={"aula"+index} className="container">
-       
-              <div className="detalles">
-                <div className="lugar">
-                  <div style={{fontSize:'15px' }}> Aula: {aula.aula}</div>
-                  <div style={{fontSize:'15px' }}>Edificio:{aula.edificio}</div>
-                 
+          <div className="campo">
+            <span className="campo-etiqueta">Libre en el horario</span>
+            <div className="horas">
+              {HORAS.map((h) => (
+                <div className="hora" key={h}>
+                  <input
+                    type="checkbox"
+                    name={`hora${h}`}
+                    id={`hora${h}`}
+                    checked={hora[`hora${h}` as keyof HorasCheckbox]}
+                    onChange={handleHora}
+                  />
+                  <label htmlFor={`hora${h}`}>{h}</label>
                 </div>
-                <div>
-                  <div>{aula.diaDeLaSemana}</div>
-                  <div>cap:{aula.capacidad}</div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <div className="barra-resultados">
+          <span className="resultados">
+            <strong>{aulaReserva.length}</strong> {aulaReserva.length == 1 ? "resultado" : "resultados"}
+            {hayFiltros && (
+              <button className="boton-enlace" onClick={limpiarFiltros}>Limpiar filtros</button>
+            )}
+          </span>
+          <ul className="leyenda">
+            <li><span className="punto pc-color"></span>Primer Cuatrimestre</li>
+            <li><span className="punto sc-color"></span>Segundo Cuatrimestre</li>
+            <li><span className="punto anual-color"></span>Anual</li>
+            <li><span className="punto semanal-color"></span>Semanal</li>
+            <li><span className="punto prestamo-color"></span>Préstamo</li>
+            <li><span className="punto libre-color"></span>Libre</li>
+          </ul>
+        </div>
+
+        {aulaReserva.length == 0 ? (
+          <section className="panel vacio">
+            <h2>No hay aulas que cumplan con los filtros</h2>
+            <p className="texto-secundario">Probá con otro edificio, día u horario.</p>
+          </section>
+        ) : (
+          <section className="grilla">
+            {aulaReserva.map((aula: aulaSeparadaPorDia) => (
+              <article key={`${aula.id}|${aula.diaDeLaSemana}`} className="aula-card">
+                <div className="aula-cabecera">
+                  <div className="aula-datos">
+                    <h3 className="aula-nombre">{aula.aula}</h3>
+                    <p className="aula-edificio">{aula.edificio}</p>
+                    {aula.descripcion && aula.descripcion != "-" && (
+                      <p className="aula-descripcion" title={corregirMayusculas(aula.descripcion)}>
+                        {corregirMayusculas(aula.descripcion)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="aula-etiquetas">
+                    <span className="etiqueta etiqueta-dia">
+                      {aula.diaDeLaSemana} {diaMes(aula.fecha)}
+                    </span>
+                    <span className="etiqueta" title="Capacidad">
+                      {aula.capacidad ? `${aula.capacidad} personas` : "Sin capacidad"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              
-                <div className="reserva">
-                  {aula.diaReservaArray.map(
-                    (reserva: PeriodoReserva, index) => {
-                      return (
-                        index > 7 &&
-                        index < 23 && (
-                          <div key={"reserva"+index}>
-                            {reserva.reservado ? (
-                              <div
-                                className={`cuadro ${
-                                  reserva.periodo == "Primer Cuatrimestre"
-                                    ? "pc-color"
-                                    : reserva.periodo == "Anual"
-                                    ? "anual-color"
-                                    : "semanal-color"
-                                }`}
-                              >
-                                {index}
-                              </div>
-                            ) : (
-                              <div className="cuadro libre-color">{index}</div>
-                            )}
-                          </div>
-                        )
-                      );
-                    }
+
+                <div className="linea-horas">
+                  {aula.diaReservaArray.map((reserva: PeriodoReserva, index) =>
+                    index > 7 &&
+                    index < 23 && (
+                      <div
+                        key={"reserva" + index}
+                        className={`cuadro ${reserva.reservado ? claseDePeriodo(reserva.periodo) : "libre-color"}`}
+                        title={
+                          reserva.reservado
+                            ? `${index}:00 · ${reserva.periodo}: ${reserva.materia}`
+                            : `${index}:00 · Libre`
+                        }
+                      >
+                        {index}
+                      </div>
+                    )
                   )}
                 </div>
-             
-            </div> 
-          )}
-            </React.Fragment>
-          );
-        })}
-    </div>
-    </main>
+              </article>
+            ))}
+          </section>
+        )}
+      </main>
     </>
   );
 }
