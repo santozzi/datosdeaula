@@ -1,0 +1,454 @@
+/* ---------- Vista de grafo ---------- */
+.grafo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem;
+}
+
+.grafo-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+.grafo-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.grafo-horario {
+  font-weight: 600;
+  color: var(--azul);
+}
+
+.grafo-libres {
+  color: var(--libre-texto);
+}
+
+.grafo-controles {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.segmentado {
+  display: inline-flex;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmentado button {
+  min-width: 36px;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  background-color: var(--superficie);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmentado button + button {
+  border-left: 1px solid var(--borde);
+}
+
+.segmentado button:hover {
+  background-color: var(--azul-claro);
+}
+
+.segmentado button.activo {
+  background-color: var(--azul);
+  color: #fff;
+}
+
+.segmentado button:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+.grafo-lienzo {
+  position: relative;
+  height: max(460px, calc(100vh - 330px));
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--fondo);
+  background-image: radial-gradient(#d6deea 1px, transparent 1px);
+  background-size: 22px 22px;
+  overflow: hidden;
+}
+
+.grafo-lienzo svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.grafo-lienzo svg:active {
+  cursor: grabbing;
+}
+
+.grafo-vacio {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.grafo-ayuda {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.5rem;
+  right: 0.75rem;
+  font-size: 0.72rem;
+  color: var(--texto-secundario);
+  pointer-events: none;
+}
+
+.arista {
+  stroke: #c3cdda;
+  stroke-width: 1.2;
+}
+
+.arista-libre {
+  stroke: #8fcfa6;
+  stroke-width: 1.6;
+}
+
+.nodo-aula {
+  cursor: pointer;
+}
+
+.nodo-aula circle {
+  stroke: #fff;
+  stroke-width: 2;
+  transition: stroke 0.15s ease;
+}
+
+.nodo-libre circle {
+  stroke: var(--libre-texto);
+  stroke-width: 1.5;
+}
+
+.nodo-aula:hover circle {
+  stroke: var(--azul-oscuro);
+  stroke-width: 3;
+}
+
+.nodo-capacidad {
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.nodo-nombre {
+  font-size: 9px;
+  font-weight: 500;
+  fill: var(--texto);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--fondo);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.nodo-edificio {
+  cursor: zoom-in;
+}
+
+.nodo-edificio circle {
+  fill: var(--azul);
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.nodo-edificio:hover circle {
+  fill: var(--azul-oscuro);
+}
+
+.nodo-edificio text {
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.edificio-conteo {
+  font-size: 15px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+.edificio-libres {
+  font-size: 9px;
+  fill: #dbe7f6;
+}
+
+.edificio-nombre,
+.edificio-capacidad {
+  paint-order: stroke;
+  stroke: var(--fondo);
+  stroke-width: 4px;
+}
+
+.edificio-nombre {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--azul-oscuro);
+}
+
+.edificio-capacidad {
+  font-size: 11px;
+  font-weight: 500;
+  fill: var(--texto-secundario);
+}
+
+/* Con poco zoom los textos chicos no se leen: se ocultan */
+svg.lejos .nodo-nombre,
+svg.lejos .nodo-capacidad,
+svg.lejos .edificio-capacidad {
+  display: none;
+}
+
+svg.lejos .edificio-nombre {
+  font-size: 30px;
+  stroke-width: 6px;
+}
+
+/* ---------- Modal ---------- */
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(16, 24, 40, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background-color: var(--superficie);
+  border-radius: var(--radio);
+  box-shadow: 0 20px 48px rgba(16, 24, 40, 0.25);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.modal-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.modal-cabecera .aula-nombre {
+  font-size: 1.2rem;
+}
+
+.modal-cabecera .aula-descripcion {
+  white-space: normal;
+}
+
+.modal-cerrar {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background-color: #eef1f5;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-cerrar:hover {
+  background-color: var(--borde);
+}
+
+.modal-cerrar:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.modal-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.etiqueta-libre {
+  background-color: var(--libre);
+  color: var(--libre-texto);
+  font-weight: 600;
+}
+
+.etiqueta-ocupada {
+  background-color: #fdecea;
+  color: var(--rojo);
+  font-weight: 600;
+}
+
+.modal-subtitulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-secundario);
+}
+
+.modal-reservas {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.modal-reservas li {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.modal-reservas li.en-horario {
+  border-color: #f5c2bd;
+  background-color: #fff6f5;
+}
+
+.reserva-horario {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reserva-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.reserva-materia {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reserva-detalle {
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.reserva-periodo,
+.reserva-confirmar {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.reserva-confirmar {
+  background-color: #fff4e5;
+  color: #9a5b00;
+}
+
+.boton-secundario {
+  background-color: var(--superficie);
+  border-color: var(--borde);
+  color: var(--azul);
+}
+
+.boton-secundario:hover {
+  background-color: var(--azul-claro);
+}
+
+.beta {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background-color: var(--azul-claro);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Pantalla completa ---------- */
+.grafo-pantalla {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--superficie);
+  color: var(--azul);
+  cursor: pointer;
+}
+
+.grafo-pantalla:hover {
+  background-color: var(--azul-claro);
+}
+
+.grafo-pantalla:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.grafo-completo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: none;
+  border-radius: 0;
+  padding: 0.75rem 1rem;
+  gap: 0.6rem;
+}
+
+.grafo-completo .grafo-lienzo {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.grafo-filtros-completo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.grafo-filtros-completo .hora label {
+  height: 30px;
+}
+
+@media (max-width: 560px) {
+  .grafo {
+    padding: 0.75rem;
+  }
+  .grafo-lienzo {
+    height: 70vh;
+  }
+  .grafo-completo {
+    padding: 0.5rem;
+  }
+  .grafo-ayuda {
+    display: none;
+  }
+}

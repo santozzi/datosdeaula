@@ -68,6 +68,13 @@ export interface aulaSeparadaPorDia {
   diaReservaArray: PeriodoReserva[];
 }
 
+// El sitio de la UNS envía textos en mayúsculas con las letras acentuadas en
+// minúscula (p. ej. "QUíMICA"); esas palabras se pasan completas a mayúsculas.
+export const corregirMayusculas = (texto: string) =>
+  texto.replace(/\S+/g, (palabra) =>
+    /[A-Z]/.test(palabra) && !/[a-z]/.test(palabra) ? palabra.toLocaleUpperCase("es-AR") : palabra
+  );
+
 // Devuelve "AAAA-MM-DD" del día `dia` en la semana (lunes a domingo) que contiene `fecha`.
 export const fechaDelDia = (fecha: string, dia: string) => {
   const base = new Date(fecha + "T12:00:00");

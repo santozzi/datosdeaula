@@ -15,7 +15,9 @@ import {
   ProgresoCarga,
   DIAS,
   fechaDelDia,
+  corregirMayusculas,
 } from "./models/aula.model.ts";
+import { GrafoAulas } from "./components/GrafoAulas";
 
 export interface HorasCheckbox {
   hora8: boolean;
@@ -40,13 +42,6 @@ const HORAS = Array.from({ length: 15 }, (_, i) => i + 8);
 // "2026-10-27" -> "27/10"
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
-// El sitio de la UNS envía textos en mayúsculas con las letras acentuadas en
-// minúscula (p. ej. "QUíMICA"); esas palabras se pasan completas a mayúsculas.
-const corregirMayusculas = (texto: string) =>
-  texto.replace(/\S+/g, (palabra) =>
-    /[A-Z]/.test(palabra) && !/[a-z]/.test(palabra) ? palabra.toLocaleUpperCase("es-AR") : palabra
-  );
-
 const hoy = () => {
   const d = new Date();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -63,6 +58,7 @@ function App() {
   const [edificio, setEdificio] = useState<string>("");
   const [diaDelaSemana, setDiaDelaSemana] = useState<string>("");
   const [fecha, setFecha] = useState<string>(hoy());
+  const [vista, setVista] = useState<"lista" | "grafo">("lista");
   const [hora, setHora] = useState<HorasCheckbox>({
     hora8: false,
     hora9: false,
@@ -126,6 +122,23 @@ function App() {
     return filtrarPorHoraCheckbox(hora, reservasFiltradas);
   }, [aulasPorDia, edificio, diaDelaSemana, hora]);
 
+  // El grafo muestra un solo día: el elegido o, si no hay, el de la fecha.
+  // Sin horas marcadas se evalúa la hora actual.
+  const diaGrafo = diaDelaSemana || DIAS[(new Date(fecha + "T12:00:00").getDay() + 6) % 7];
+  const horasGrafo = useMemo(() => {
+    const marcadas = HORAS.filter((h) => hora[`hora${h}` as keyof HorasCheckbox]);
+    return marcadas.length > 0 ? marcadas : [Math.min(22, Math.max(8, new Date().getHours()))];
+  }, [hora]);
+  const aulasGrafo = useMemo(() => {
+    const delDia = filtrarPorDia(diaGrafo, aulasPorDia);
+    return edificio != "" ? filtrarPorEdificio(edificio, delDia) : delDia;
+  }, [aulasPorDia, diaGrafo, edificio]);
+  const horarioGrafo = `${diaGrafo} ${diaMes(fechaDelDia(fecha, diaGrafo))} · ${
+    Object.values(hora).some(Boolean)
+      ? horasGrafo.map((h) => `${h} h`).join(", ")
+      : `${horasGrafo[0]} h (hora actual)`
+  }`;
+
   // Pide al backend que vuelva a descargar todo y espera a que termine.
   const actualizar = async () => {
     setErrorActualizar(null);
@@ -168,6 +181,35 @@ function App() {
       Object.fromEntries(Object.keys(prev).map((k) => [k, false])) as unknown as HorasCheckbox
     );
   };
+
+  // Se usan en el panel de filtros y en el grafo a pantalla completa
+  const selectorHoras = (prefijo: string) => (
+    <div className="horas">
+      {HORAS.map((h) => (
+        <div className="hora" key={h}>
+          <input
+            type="checkbox"
+            name={`hora${h}`}
+            id={`${prefijo}hora${h}`}
+            checked={hora[`hora${h}` as keyof HorasCheckbox]}
+            onChange={handleHora}
+          />
+          <label htmlFor={`${prefijo}hora${h}`}>{h}</label>
+        </div>
+      ))}
+    </div>
+  );
+
+  const leyenda = (
+    <ul className="leyenda">
+      <li><span className="punto pc-color"></span>Primer Cuatrimestre</li>
+      <li><span className="punto sc-color"></span>Segundo Cuatrimestre</li>
+      <li><span className="punto anual-color"></span>Anual</li>
+      <li><span className="punto semanal-color"></span>Semanal</li>
+      <li><span className="punto prestamo-color"></span>Préstamo</li>
+      <li><span className="punto libre-color"></span>Libre</li>
+    </ul>
+  );
 
   const encabezado = (
     <header className="encabezado">
@@ -298,41 +340,44 @@ function App() {
 
           <div className="campo">
             <span className="campo-etiqueta">Libre en el horario</span>
-            <div className="horas">
-              {HORAS.map((h) => (
-                <div className="hora" key={h}>
-                  <input
-                    type="checkbox"
-                    name={`hora${h}`}
-                    id={`hora${h}`}
-                    checked={hora[`hora${h}` as keyof HorasCheckbox]}
-                    onChange={handleHora}
-                  />
-                  <label htmlFor={`hora${h}`}>{h}</label>
-                </div>
-              ))}
-            </div>
+            {selectorHoras("")}
           </div>
         </section>
 
         <div className="barra-resultados">
           <span className="resultados">
-            <strong>{aulaReserva.length}</strong> {aulaReserva.length == 1 ? "resultado" : "resultados"}
+            <button
+              className="boton boton-secundario"
+              onClick={() => setVista(vista == "lista" ? "grafo" : "lista")}
+            >
+              {vista == "lista" ? (
+                <>Graph view <span className="beta">beta</span></>
+              ) : (
+                "Vista de lista"
+              )}
+            </button>{" "}
+            {vista == "lista" && (
+              <>
+                <strong>{aulaReserva.length}</strong> {aulaReserva.length == 1 ? "resultado" : "resultados"}
+              </>
+            )}
             {hayFiltros && (
               <button className="boton-enlace" onClick={limpiarFiltros}>Limpiar filtros</button>
             )}
           </span>
-          <ul className="leyenda">
-            <li><span className="punto pc-color"></span>Primer Cuatrimestre</li>
-            <li><span className="punto sc-color"></span>Segundo Cuatrimestre</li>
-            <li><span className="punto anual-color"></span>Anual</li>
-            <li><span className="punto semanal-color"></span>Semanal</li>
-            <li><span className="punto prestamo-color"></span>Préstamo</li>
-            <li><span className="punto libre-color"></span>Libre</li>
-          </ul>
+          {leyenda}
         </div>
 
-        {aulaReserva.length == 0 ? (
+        {vista == "grafo" ? (
+          <GrafoAulas
+            aulas={aulasGrafo}
+            reservas={datos.reservas}
+            horas={horasGrafo}
+            descripcionHorario={horarioGrafo}
+            selectorHoras={selectorHoras("completo-")}
+            leyenda={leyenda}
+          />
+        ) : aulaReserva.length == 0 ? (
           <section className="panel vacio">
             <h2>No hay aulas que cumplan con los filtros</h2>
             <p className="texto-secundario">Probá con otro edificio, día u horario.</p>
