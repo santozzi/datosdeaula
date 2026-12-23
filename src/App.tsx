@@ -17,7 +17,13 @@ import {
   fechaDelDia,
   corregirMayusculas,
 } from "./models/aula.model.ts";
-import { GrafoAulas } from "./components/GrafoAulas";
+import { PaginaCuenta } from "./components/Cuenta";
+import { GrafoAulas, ModalAula } from "./components/GrafoAulas";
+import { Herramientas } from "./components/Herramientas";
+import { IconoNota } from "./components/Notas";
+import { ContextoCuenta, useCargarCuenta } from "./hooks/useCuenta.ts";
+import { ContextoNotas, useCargarNotas } from "./hooks/useNotas.ts";
+import { useRuta } from "./hooks/useRuta.ts";
 
 // Trae three.js: se descarga recién al abrir la vista 3D
 const Vista3D = lazy(() => import("./components/Vista3D").then((m) => ({ default: m.Vista3D })));
@@ -40,6 +46,9 @@ export interface HorasCheckbox {
   hora22: boolean;
 }
 
+// Tienen su propia página, que no necesita los datos de las aulas
+const SECCIONES_CUENTA = ["ingresar", "registro", "recuperar", "clave", "cuenta", "usuarios"];
+
 const HORAS = Array.from({ length: 15 }, (_, i) => i + 8);
 
 // "2026-10-27" -> "27/10"
@@ -52,6 +61,13 @@ const hoy = () => {
 };
 
 function App() {
+  const [seccion, herramienta, detalle] = useRuta();
+  const enHerramientas = seccion == "herramientas";
+  const enCuenta = SECCIONES_CUENTA.includes(seccion);
+  const cuenta = useCargarCuenta();
+  const { usuario } = cuenta;
+  const notas = useCargarNotas(usuario);
+  const [aulaElegida, setAulaElegida] = useState<aulaSeparadaPorDia | null>(null);
   const [datos, setDatos] = useState<DatosAulas | null>(null);
   const [progreso, setProgreso] = useState<ProgresoCarga | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -174,6 +190,9 @@ function App() {
     }));
   };
 
+  // En la lista, el detalle evalúa solo las horas marcadas
+  const horasMarcadas = Object.values(hora).some(Boolean) ? horasGrafo : [];
+
   const hayFiltros =
     edificio != "" || diaDelaSemana != "" || Object.values(hora).some(Boolean);
 
@@ -224,7 +243,19 @@ function App() {
             <p className="subtitulo">Disponibilidad de aulas · Universidad Nacional del Sur</p>
           </div>
         </div>
-        {datos && (
+        <nav className="secciones" aria-label="Secciones">
+          <a href="#/" aria-current={enHerramientas || enCuenta ? undefined : "page"}>Aulas</a>
+          <a href="#/herramientas/notas" aria-current={enHerramientas ? "page" : undefined}>Herramientas</a>
+          {usuario && usuario.rol != "usuario" && (
+            <a href="#/usuarios" aria-current={seccion == "usuarios" ? "page" : undefined}>
+              Usuarios
+              {cuenta.pendientes > 0 && (
+                <span className="secciones-aviso" title="Cuentas que esperan aprobación">{cuenta.pendientes}</span>
+              )}
+            </a>
+          )}
+        </nav>
+        {datos && !enCuenta && (
           <div className="estado-datos">
             <span className="actualizado">
               Actualizado el{" "}
@@ -242,6 +273,11 @@ function App() {
             </button>
           </div>
         )}
+        {!cuenta.cargando && (
+          <a className="enlace-cuenta" href={usuario ? "#/cuenta" : "#/ingresar"} title={usuario ? "Mi cuenta" : undefined}>
+            {usuario ? usuario.nombre : "Ingresar"}
+          </a>
+        )}
       </div>
       {actualizando && actualizando.total > 0 && (
         <div className="barra barra-encabezado">
@@ -253,6 +289,14 @@ function App() {
       )}
     </header>
   );
+
+  if (enCuenta)
+    return (
+      <ContextoCuenta.Provider value={cuenta}>
+        {encabezado}
+        <PaginaCuenta seccion={seccion} detalle={herramienta} />
+      </ContextoCuenta.Provider>
+    );
 
   if (!datos) {
     const porcentaje =
@@ -296,8 +340,16 @@ function App() {
     );
   }
 
+  if (enHerramientas)
+    return (
+      <ContextoCuenta.Provider value={cuenta}><ContextoNotas.Provider value={notas}>
+        {encabezado}
+        <Herramientas herramienta={herramienta} detalle={detalle} datos={datos} edificios={edificios} fecha={fecha} />
+      </ContextoNotas.Provider></ContextoCuenta.Provider>
+    );
+
   return (
-    <>
+    <ContextoCuenta.Provider value={cuenta}><ContextoNotas.Provider value={notas}>
       {encabezado}
       <main className="contenido">
         {errorActualizar && (
@@ -406,10 +458,18 @@ function App() {
         ) : (
           <section className="grilla">
             {aulaReserva.map((aula: aulaSeparadaPorDia) => (
-              <article key={`${aula.id}|${aula.diaDeLaSemana}`} className="aula-card">
+              <article
+                key={`${aula.id}|${aula.diaDeLaSemana}`}
+                className="aula-card"
+                onClick={() => setAulaElegida(aula)}
+              >
                 <div className="aula-cabecera">
                   <div className="aula-datos">
-                    <h3 className="aula-nombre">{aula.aula}</h3>
+                    <h3 className="aula-nombre">
+                      {/* El click sube a la tarjeta; el botón permite abrirla con el teclado */}
+                      <button type="button" className="aula-abrir">{aula.aula}</button>
+                      <IconoNota cantidad={notas.porAula.get(aula.id)?.length ?? 0} />
+                    </h3>
                     <p className="aula-edificio">{aula.edificio}</p>
                     {aula.descripcion && aula.descripcion != "-" && (
                       <p className="aula-descripcion" title={corregirMayusculas(aula.descripcion)}>
@@ -449,8 +509,16 @@ function App() {
             ))}
           </section>
         )}
+        {aulaElegida && vista == "lista" && (
+          <ModalAula
+            aula={aulaElegida}
+            reservas={datos.reservas}
+            horas={horasMarcadas}
+            onCerrar={() => setAulaElegida(null)}
+          />
+        )}
       </main>
-    </>
+    </ContextoNotas.Provider></ContextoCuenta.Provider>
   );
 }
 

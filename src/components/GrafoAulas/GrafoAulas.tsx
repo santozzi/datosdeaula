@@ -2,6 +2,9 @@ import { PointerEvent as ReactPointerEvent, ReactNode, useEffect, useMemo, useRe
 import "./css/styles.css";
 import { aulaSeparadaPorDia, corregirMayusculas, nombreCorto, Reserva } from "../../models/aula.model.ts";
 import { usePantallaCompleta } from "../../hooks/usePantallaCompleta.ts";
+import { useNotas } from "../../hooks/useNotas.ts";
+import { cantidadDeNotas } from "../../models/notas.model.ts";
+import { IconoNota, NotasDeAula } from "../Notas";
 
 interface Props {
   // Aulas del día a mostrar (ya filtradas por edificio)
@@ -163,6 +166,14 @@ interface Vista {
 const ZOOM_MIN = 0.08;
 const ZOOM_MAX = 5;
 
+// Hojita en el borde del nodo: el aula tiene notas
+const MarcaNota = ({ r }: { r: number }) => (
+  <g className="nodo-nota" transform={`translate(${r * 0.7 - 5},${-r * 0.7 - 7})`}>
+    <path d="M0 0h11v8l-4 4H0z" />
+    <path className="nodo-nota-lineas" d="M2.5 3.5h6M2.5 6.5h4" />
+  </g>
+);
+
 const IconoAmpliar = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
     <path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -179,6 +190,7 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
   const [soloLibres, setSoloLibres] = useState(true);
   const [seleccionada, setSeleccionada] = useState<aulaSeparadaPorDia | null>(null);
   const [vista, setVista] = useState<Vista>({ x: 0, y: 0, k: 1 });
+  const { porAula } = useNotas();
   const panel = useRef<HTMLElement>(null);
   const { completo, entrar: entrarCompleto, salir: salirCompleto } = usePantallaCompleta(panel, seleccionada != null);
   const contenedor = useRef<HTMLDivElement>(null);
@@ -357,6 +369,7 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
                   ))}
 
                   {c.nodos.map((n) => {
+                    const notas = porAula.get(n.aula.id)?.length ?? 0;
                     const color = n.libre
                       ? { fondo: "var(--libre)", texto: "var(--libre-texto)" }
                       : COLOR_PERIODO[n.periodo] ?? COLOR_OTRO;
@@ -370,7 +383,7 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
                         <title>
                           {`${n.aula.aula} · ${c.edificio}\nCapacidad: ${n.aula.capacidad || "sin dato"}\n${
                             n.libre ? "Libre" : `Ocupada (${n.periodo})`
-                          }`}
+                          }${notas > 0 ? `\n${cantidadDeNotas(notas)}` : ""}`}
                         </title>
                         <circle r={n.r} fill={color.fondo} />
                         <text className="nodo-capacidad" fill={color.texto} dy="0.35em">
@@ -379,6 +392,7 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
                         <text className="nodo-nombre" y={n.r + 10}>
                           {nombreCorto(n.aula.aula)}
                         </text>
+                        {notas > 0 && <MarcaNota r={n.r} />}
                       </g>
                     );
                   })}
@@ -428,12 +442,14 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
 interface PropsModal {
   aula: aulaSeparadaPorDia;
   reservas: Reserva[];
+  // Horario consultado; vacío si no se eligió ninguno
   horas: number[];
   onCerrar: () => void;
 }
 
 export function ModalAula({ aula, reservas, horas, onCerrar }: PropsModal) {
   const cerrar = useRef<HTMLButtonElement>(null);
+  const { porAula } = useNotas();
 
   // Mismo criterio que armarAulasPorDia: reservas del aula vigentes en esa fecha
   const delDia = useMemo(
@@ -474,7 +490,10 @@ export function ModalAula({ aula, reservas, horas, onCerrar }: PropsModal) {
       >
         <div className="modal-cabecera">
           <div className="aula-datos">
-            <h2 id="modal-titulo" className="aula-nombre">{aula.aula}</h2>
+            <h2 id="modal-titulo" className="aula-nombre">
+              {aula.aula}
+              <IconoNota cantidad={porAula.get(aula.id)?.length ?? 0} />
+            </h2>
             <p className="aula-edificio">{aula.edificio}</p>
             {aula.descripcion && aula.descripcion != "-" && (
               <p className="aula-descripcion">{corregirMayusculas(aula.descripcion)}</p>
@@ -492,9 +511,11 @@ export function ModalAula({ aula, reservas, horas, onCerrar }: PropsModal) {
           <span className="etiqueta">
             {aula.capacidad ? `${aula.capacidad} personas` : "Sin capacidad"}
           </span>
-          <span className={`etiqueta ${libre ? "etiqueta-libre" : "etiqueta-ocupada"}`}>
-            {libre ? "Libre en el horario elegido" : "Ocupada en el horario elegido"}
-          </span>
+          {horas.length > 0 && (
+            <span className={`etiqueta ${libre ? "etiqueta-libre" : "etiqueta-ocupada"}`}>
+              {libre ? "Libre en el horario elegido" : "Ocupada en el horario elegido"}
+            </span>
+          )}
         </div>
 
         <h3 className="modal-subtitulo">Reservas del día</h3>
@@ -524,6 +545,8 @@ export function ModalAula({ aula, reservas, horas, onCerrar }: PropsModal) {
             })}
           </ul>
         )}
+
+        <NotasDeAula clave={aula.id} />
       </div>
     </div>
   );

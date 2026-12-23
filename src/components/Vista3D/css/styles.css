@@ -89,6 +89,10 @@
   text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff;
 }
 
+.v3d-aula .icono-nota {
+  margin-left: 0.2rem;
+}
+
 .v3d-piso {
   padding: 0.1rem 0.45rem;
   border-radius: 6px;

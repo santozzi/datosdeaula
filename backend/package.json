@@ -1,0 +1,15 @@
+{
+  "name": "aula-libre-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node pruebas/demo.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "nodemailer": "^11.1.0"
+  }
+}

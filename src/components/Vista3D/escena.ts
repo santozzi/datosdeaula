@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { AulaModelo, Campus, EdificioModelo, nombrePiso, ParteEdificio, Punto, SectorModelo } from "../../models/campus.model.ts";
+import { cantidadDeNotas } from "../../models/notas.model.ts";
 
 export type Foco =
   | { tipo: "todo" }
@@ -12,6 +13,7 @@ export interface EstadoAula {
   libre: boolean;
   color: string;
   detalle: string;
+  notas: number;
 }
 
 interface Aula3D {
@@ -61,6 +63,13 @@ const LUGARES: Record<string, Punto> = {
 const SEPARACION_PISOS = 2.6;
 const DURACION = 700;
 const suavizar = (t: number) => 1 - Math.pow(1 - t, 3);
+
+const iconoNota = (texto: string) => {
+  const el = document.createElement("span");
+  el.className = "icono-nota";
+  el.title = texto;
+  return el;
+};
 
 const forma = (contorno: Punto[], huecos: Punto[][] = []) => {
   const f = new THREE.Shape(contorno.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -358,7 +367,12 @@ export class Escena {
       nombre.textContent = p.nombre;
       const conteo = document.createElement("strong");
       conteo.textContent = `${libres}/${propias.length}`;
-      p.etiqueta.el.replaceChildren(nombre, ...(propias.length > 0 ? [conteo] : []));
+      const notas = propias.reduce((s, a) => s + estados.get(a.clave)!.notas, 0);
+      p.etiqueta.el.replaceChildren(
+        nombre,
+        ...(propias.length > 0 ? [conteo] : []),
+        ...(notas > 0 ? [iconoNota(`${cantidadDeNotas(notas)} en sus aulas`)] : [])
+      );
       p.etiqueta.el.title = propias.length > 0 ? `${libres} de ${propias.length} aulas libres` : "Fuera del filtro";
       p.etiqueta.el.classList.toggle("apagado", propias.length == 0);
     });
@@ -389,6 +403,7 @@ export class Escena {
       el.textContent = texto;
       this.capa.append(el);
       this.etiquetasFoco.push({ el, posicion, prioridad, visible: true });
+      return el;
     };
     this.partes.filter(this.enFoco).forEach((p) => {
       if (p.niveles.length > 1)
@@ -401,8 +416,10 @@ export class Escena {
         const e = this.estados.get(a.clave);
         if (!e || !a.malla.userData.visible) return;
         if (a.piso != null && this.disposicion(p, true)[a.piso - p.pisoMinimo] == null) return;
-        crear("v3d-aula", e.nombre, a.malla.scale.x, () =>
+        // Las que tienen notas ganan lugar: su ícono no debe quedar tapado
+        const el = crear("v3d-aula", e.nombre, a.malla.scale.x + (e.notas > 0 ? 300 : 0), () =>
           a.malla.localToWorld(new THREE.Vector3(0, 1, 0)));
+        if (e.notas > 0) el.append(iconoNota(cantidadDeNotas(e.notas)));
       });
     });
   }
@@ -527,7 +544,7 @@ export class Escena {
     const titulo = document.createElement("strong");
     titulo.textContent = estado.nombre;
     const piso = aula.piso != null && aula.parte.niveles.length > 1 ? ` · ${nombrePiso(aula.piso)}` : "";
-    const lineas = [`${aula.parte.nombre}${piso}`, estado.detalle].map((t) => {
+    const lineas = [`${aula.parte.nombre}${piso}`, estado.detalle, ...(estado.notas > 0 ? [cantidadDeNotas(estado.notas)] : [])].map((t) => {
       const s = document.createElement("span");
       s.textContent = t;
       return s;

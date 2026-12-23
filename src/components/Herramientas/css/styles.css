@@ -1,0 +1,446 @@
+/* ---------- Herramientas ---------- */
+.herramientas-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.herramientas-menu a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--superficie);
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.herramientas-menu a:hover {
+  background-color: var(--azul-claro);
+}
+
+.herramientas-menu a[aria-current] {
+  border-color: var(--azul);
+  background-color: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.herramientas-menu .beta {
+  background-color: var(--superficie);
+}
+
+.herramientas-menu a:focus-visible,
+.est-desplazable:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.notas-filtros {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.campo input[type="search"] {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--superficie);
+  font-size: 0.9rem;
+}
+
+.nota-aula {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+a.boton {
+  text-decoration: none;
+}
+
+/* ---------- Estadísticas ---------- */
+.est-resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.est-resumen dt {
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+}
+
+.est-resumen dd {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.est-resumen small {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.est-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.est-bloque h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.est-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.est-desplazable {
+  overflow-x: auto;
+}
+
+.est-mapa {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.est-mapa th {
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.est-mapa thead td {
+  width: 84px;
+}
+
+.est-mapa tbody th {
+  text-align: left;
+}
+
+.est-mapa tbody td {
+  height: 34px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.est-mapa tbody td:hover {
+  outline: 2px solid var(--texto);
+}
+
+/* Un solo azul, de menos a más */
+.paso-1 { background-color: #edf3fb; color: var(--texto); }
+.paso-2 { background-color: #c3d8f0; color: var(--texto); }
+.paso-3 { background-color: #8fb5e0; color: var(--texto); }
+.paso-4 { background-color: #3f74b5; color: #fff; }
+.paso-5 { background-color: #1b437a; color: #fff; }
+
+.est-escala {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+}
+
+.est-escala li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.est-escala span {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.est-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.est-barras {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  font-size: 0.82rem;
+}
+
+.est-barras li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
+}
+
+.est-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.est-valor {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.est-riel {
+  grid-column: 1 / -1;
+  height: 10px;
+}
+
+.est-riel span {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--azul);
+}
+
+.est-barras li:hover .est-riel span {
+  background-color: var(--azul-oscuro);
+}
+
+.est-ranking {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.est-ranking th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.est-ranking th,
+.est-ranking td {
+  padding: 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.est-ranking th:first-child,
+.est-ranking td:first-child {
+  text-align: left;
+}
+
+.est-ranking .aula-edificio {
+  display: block;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 860px) {
+  .est-columnas,
+  .est-resumen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .notas-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Histórico ---------- */
+.est-periodo {
+  align-self: flex-start;
+}
+
+.segmentado a {
+  padding: 0.4rem 0.9rem;
+  background-color: var(--superficie);
+  color: var(--texto);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.segmentado a + a {
+  border-left: 1px solid var(--borde);
+}
+
+.segmentado a:hover {
+  background-color: var(--azul-claro);
+}
+
+.segmentado a[aria-current] {
+  background-color: var(--azul);
+  color: #fff;
+}
+
+.segmentado a:focus-visible,
+.his-columnas button:focus-visible,
+.his-docentes summary:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+.his-filtros {
+  display: grid;
+  grid-template-columns: 1fr 2fr 2fr 1.3fr;
+  gap: 1rem;
+}
+
+.his-buscar {
+  grid-column: 1 / -1;
+}
+
+.campo select:disabled {
+  color: var(--texto-secundario);
+  cursor: default;
+}
+
+.his-columnas {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+}
+
+.his-columnas button {
+  flex: 1 1 0;
+  min-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0 0.4rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.his-columnas button:hover {
+  background-color: var(--fondo);
+}
+
+.his-columna {
+  width: 24px;
+  border-radius: 4px 4px 0 0;
+  background-color: #8fb5e0;
+}
+
+.his-columnas .activo .his-columna {
+  background-color: var(--azul);
+}
+
+.his-valor,
+.his-anio {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.his-valor {
+  color: var(--texto-secundario);
+}
+
+.his-columnas .activo .his-valor,
+.his-columnas .activo .his-anio {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.his-docentes {
+  list-style: none;
+}
+
+.his-docentes > li {
+  border-bottom: 1px solid var(--borde);
+}
+
+.his-docentes summary {
+  padding: 0.65rem 0.25rem;
+  cursor: pointer;
+}
+
+.his-docentes summary:hover {
+  background-color: var(--fondo);
+}
+
+.his-nombre {
+  margin-right: 0.75rem;
+  font-weight: 600;
+}
+
+.his-tabla {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.his-tabla th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.his-tabla th,
+.his-tabla td {
+  padding: 0.5rem 0.75rem 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.his-docentes .his-tabla tr:last-child td {
+  border-bottom: none;
+}
+
+.his-tabla .aula-edificio,
+.his-detalle,
+.his-horario span {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.his-detalle {
+  color: var(--texto-secundario);
+}
+
+.his-horario {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.his-horario span {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.his-tabla td:nth-child(2),
+.his-tabla td:last-child {
+  min-width: 150px;
+}
+
+.his-mas {
+  align-self: center;
+}
+
+@media (max-width: 860px) {
+  .his-filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+}

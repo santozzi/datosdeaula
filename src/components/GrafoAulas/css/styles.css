@@ -159,6 +159,25 @@
   pointer-events: none;
 }
 
+.nodo-nota {
+  pointer-events: none;
+}
+
+.nodo-nota path {
+  fill: var(--azul-oscuro);
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.nodo-nota .nodo-nota-lineas {
+  fill: none;
+}
+
+/* De lejos se agranda para que se siga viendo */
+svg.lejos .nodo-nota path {
+  transform: scale(2);
+}
+
 .nodo-edificio {
   cursor: zoom-in;
 }

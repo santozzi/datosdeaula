@@ -3,6 +3,7 @@ import "./css/styles.css";
 import { Aula, aulaSeparadaPorDia, claseDePeriodo, nombreCorto, Reserva } from "../../models/aula.model.ts";
 import { Campus, nombrePiso } from "../../models/campus.model.ts";
 import { usePantallaCompleta } from "../../hooks/usePantallaCompleta.ts";
+import { useNotas } from "../../hooks/useNotas.ts";
 import { ModalAula } from "../GrafoAulas";
 import { Escena, EstadoAula, Foco } from "./escena.ts";
 
@@ -35,6 +36,7 @@ function Vista3D({ todas, aulas, edificio, reservas, horas, descripcionHorario, 
   const [soloLibres, setSoloLibres] = useState(false);
   const [foco, setFoco] = useState<Foco>({ tipo: "todo" });
   const [seleccionada, setSeleccionada] = useState<string | null>(null);
+  const { porAula } = useNotas();
   const panel = useRef<HTMLElement>(null);
   const contenedor = useRef<HTMLDivElement>(null);
   const escena = useRef<Escena | null>(null);
@@ -63,13 +65,14 @@ function Vista3D({ todas, aulas, edificio, reservas, horas, descripcionHorario, 
           {
             nombre: nombreCorto(aula.aula),
             libre: !reserva,
+            notas: porAula.get(aula.id)?.length ?? 0,
             color: color(reserva ? VARIABLE_DE_CLASE[claseDePeriodo(reserva.periodo)] : "--libre-3d"),
             detalle: capacidad + (reserva ? `Ocupada (${reserva.periodo})` : "Libre"),
           },
         ];
       })
     );
-  }, [aulas, horas]);
+  }, [aulas, horas, porAula]);
 
   // La escena se arma una sola vez por modelo y lista de aulas
   useEffect(() => {

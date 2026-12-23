@@ -10,12 +10,30 @@ services:
 
   backend:
     build: ./backend
+    extra_hosts:
+      # Para usar el correo del servidor (Postfix): SMTP_HOST=host.docker.internal
+      - "host.docker.internal:host-gateway"
     environment:
       # Periodos y año a consultar en uns.edu.ar (por defecto el año actual)
       - PERIODOS=Anual,Primer Cuatrimestre,Segundo Cuatrimestre,Semanal
       - REFRESCO_HORAS=6
+      # Primer año del histórico (se descarga una vez, en segundo plano)
+      - HISTORICO_DESDE=2013
+      # Cuentas: estos valores van en un archivo .env (ver USUARIOS.md)
+      - APP_URL=${APP_URL:-http://localhost:3001}
+      - ROOT_EMAIL=${ROOT_EMAIL:-}
+      - ROOT_NOMBRE=${ROOT_NOMBRE:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_CLAVE=${SMTP_CLAVE:-}
+      - SMTP_DE=${SMTP_DE:-}
     volumes:
       - cache:/data
+      # Notas que cargan los usuarios: no borrar este volumen
+      - notas:/notas
+      # Cuentas de usuario: tampoco borrar
+      - usuarios:/usuarios
     restart: unless-stopped
 
   # Modelo 3D de la universidad (contornos, pisos y aulas). Es independiente:
@@ -25,4 +43,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  notas:
+  usuarios:
   cache:

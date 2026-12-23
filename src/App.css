@@ -96,6 +96,59 @@ input {
   color: var(--texto-secundario);
 }
 
+.secciones {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+}
+
+.secciones a {
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  text-decoration: none;
+}
+
+.secciones a:hover {
+  background-color: var(--fondo);
+}
+
+.secciones a[aria-current] {
+  background-color: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.secciones a:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.secciones-aviso {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--rojo);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.enlace-cuenta {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--azul);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.enlace-cuenta:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
 .estado-datos {
   display: flex;
   align-items: center;
@@ -359,7 +412,22 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
+  cursor: pointer;
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.aula-abrir {
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aula-abrir:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .aula-card:hover {
@@ -440,7 +508,6 @@ input:focus-visible {
   font-size: 0.72rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  cursor: default;
 }
 
 /* ---------- Colores por periodo ---------- */
