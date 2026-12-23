@@ -1,0 +1,50 @@
+
+<LINK href="/secciones/academicas/aulas/aulas.css?V=2026042401.1" type="text/css" rel="stylesheet">
+
+
+	
+<div class="c_camino_navegacion">
+  <ul class="c_menu_camino_opc">
+    <li><a href="/" title="Universidad Nacional del Sur" target="_top">UNS</a></li>
+    <li><a href="/" title="Ir a " target="_top"></a></li>        
+    <li><strong>AULAS, HORARIOS y MATERIAS - Horarios de Aulas - Detalle</strong></li>
+  </ul>
+</div> 
+
+<div class="wrapper_sangria">
+	<div class="divprint"> 
+		<a onclick="javascript:window.print();" title="Imprimir información de la consulta"> <img src="/secciones/academicas/aulas/print.png" alt="Imprimir información de la consulta"></a>
+	</div>
+	
+	<h3>Horarios de Aulas </h3>  
+
+			<div class="divtit1">
+			<div class="divtit11">
+				<span class="aulatxt2">Edificio:</span> <span class="titulo">12 DE OCTUBRE</span>
+				<span class="aulatxt2">- Aula:</span> <span class="titulo">14 (ex 1)</span>
+				<span class="aulatxt1">- Capacidad: <strong>100</strong> Alumnos </span>
+			</div>
+
+			<br>		
+			<form name="faulas" id="faulas" action="aulas_horarios-detalle.php">
+				<input type="hidden" name="edificio" value=001>	  
+				<input type="hidden" name="aula" value=35>	
+			
+				<label for="cuat" class="aula_label1" id="periodo">Período:</label>  <select name='cuat' id='cuat' class='aulaselect'>
+					<option value='Anual' >Anual</option><option value='Curso Comp. verano' >Curso Comp. verano</option><option value='Curso de invierno' >Curso de invierno</option><option value='Curso de verano' >Curso de verano</option><option value='Preinsc. Ingles' >Preinsc. Ingles</option><option value='Primer Cuatrimestre' >Primer Cuatrimestre</option><option value='Segundo Cuatrimestre' >Segundo Cuatrimestre</option><option value='Semanal' selected>Semanal</option>
+				 </select>  <select name='anio' id='anio' class='aulaselect' aria-labelledby='periodo'><option value='2013' >2013</option><option value='2014' >2014</option><option value='2015' >2015</option><option value='2016' >2016</option><option value='2017' >2017</option><option value='2018' >2018</option><option value='2019' >2019</option><option value='2020' >2020</option><option value='2021' >2021</option><option value='2022' >2022</option><option value='2023' >2023</option><option value='2024' >2024</option><option value='2025' >2025</option><option value='2026' selected>2026</option><option value='2027' >2027</option></select>	
+				<a href="javascript:aulas_mostrar_datos('faulas',1);" class="btnaula1">Buscar</a> 
+			</form>
+		</div>
+<table class='aulatabla'>
+			<tr>
+				<th><span class='txt_hidden'>falta confirmar horarios</span></th>
+				<th>Dia</th>
+				<th>Hora</th>
+				<th align='center' style='width:6em;'>Fecha</th>
+				<th align='center'>Depto</th>
+				<th align='center'>Comisión</th>
+				<th align='center'>Materia</th>
+				<th align='left'>Observación</th>
+			</tr></table><span style='margin-left:2em;font-weight:bold;'> -- No existe información para los datos ingresados. --</span><br><br><br><br><table class='aulatabla'> <th colspan='4' style='text-align:left;'> &nbsp;&nbsp;Préstamos de Aulas</th><tr><td class='celda1' nowrap>04/11/2026</td><td class='aulatxt3'> (CA) - CAMPETELLA,SILVIA ANDREA </td><td nowrap>20:00/22:00</td><td width='50%'>-</td></tr><tr><td class='celda1' nowrap>17/11/2026</td><td class='aulatxt3'> (CA) - CAMPETELLA,SILVIA ANDREA </td><td nowrap>20:00/22:00</td><td width='50%'>-</td></tr></table>
+</div>
