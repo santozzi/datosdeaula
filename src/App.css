@@ -305,6 +305,10 @@ input:focus-visible {
 }
 
 .resultados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.9rem;
   color: var(--texto-secundario);
 }
@@ -602,4 +606,15 @@ input:focus-visible {
 .campo-ayuda .boton-enlace {
   margin-left: 0.4rem;
   font-size: 0.75rem;
+}
+
+.nuevo {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background-color: var(--libre);
+  color: var(--libre-texto);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }

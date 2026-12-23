@@ -1,1 +1,1 @@
-export { default as GrafoAulas } from './GrafoAulas';
+export { default as GrafoAulas, ModalAula } from './GrafoAulas';

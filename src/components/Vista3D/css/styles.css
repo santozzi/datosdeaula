@@ -1,0 +1,173 @@
+/* ---------- Vista 3D ---------- */
+:root {
+  --libre-3d: #4fb980;
+}
+
+/* El verde de la leyenda acompaña al de las aulas en 3D */
+.leyenda-3d .punto.libre-color {
+  background-color: var(--libre-3d);
+}
+
+.v3d-lienzo {
+  background: linear-gradient(#e3edf9, #f7f9fc 70%);
+}
+
+.v3d-escena {
+  position: absolute;
+  inset: 0;
+}
+
+.v3d-escena[hidden] {
+  display: none;
+}
+
+.v3d-escena canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+.v3d-capa {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.v3d-capa > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+}
+
+.v3d-edificio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--superficie);
+  box-shadow: var(--sombra);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--azul-oscuro);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.v3d-edificio[hidden] {
+  display: none;
+}
+
+.v3d-edificio strong {
+  color: var(--libre-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.v3d-edificio.apagado {
+  opacity: 0.55;
+  font-weight: 500;
+}
+
+.v3d-edificio:hover {
+  background-color: var(--azul-claro);
+}
+
+.v3d-edificio:focus-visible,
+.v3d-boton:focus-visible,
+.v3d-sectores button:focus-visible,
+.v3d-pisos button:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.v3d-aula {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff;
+}
+
+.v3d-piso {
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background-color: var(--azul-oscuro);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.v3d-globo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 260px;
+  padding: 0.45rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  background-color: var(--texto);
+  color: #fff;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.v3d-globo[hidden] {
+  display: none;
+}
+
+.v3d-sectores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.v3d-sectores button,
+.v3d-pisos button,
+.v3d-boton {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background-color: var(--superficie);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.v3d-sectores button:hover,
+.v3d-pisos button:hover,
+.v3d-boton:hover {
+  background-color: var(--azul-claro);
+}
+
+.v3d-sectores button.activo,
+.v3d-pisos button.activo {
+  border-color: var(--azul);
+  background-color: var(--azul-claro);
+  color: var(--azul-oscuro);
+}
+
+.v3d-notas {
+  font-size: 0.75rem;
+  color: var(--texto-secundario);
+}
+
+.v3d-notas a {
+  color: inherit;
+}
+
+.v3d-aviso {
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.v3d-pisos {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}

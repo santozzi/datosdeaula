@@ -5,6 +5,7 @@ services:
       - "3001:80"
     depends_on:
       - backend
+      - modelo
     restart: unless-stopped
 
   backend:
@@ -15,6 +16,12 @@ services:
       - REFRESCO_HORAS=6
     volumes:
       - cache:/data
+    restart: unless-stopped
+
+  # Modelo 3D de la universidad (contornos, pisos y aulas). Es independiente:
+  # otros proyectos pueden usarlo por /api/modelo/v1 o levantarlo solo.
+  modelo:
+    build: ./modelo-uns
     restart: unless-stopped
 
 volumes:

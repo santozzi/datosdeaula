@@ -1,6 +1,7 @@
 import { PointerEvent as ReactPointerEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import "./css/styles.css";
-import { aulaSeparadaPorDia, corregirMayusculas, Reserva } from "../../models/aula.model.ts";
+import { aulaSeparadaPorDia, corregirMayusculas, nombreCorto, Reserva } from "../../models/aula.model.ts";
+import { usePantallaCompleta } from "../../hooks/usePantallaCompleta.ts";
 
 interface Props {
   // Aulas del día a mostrar (ya filtradas por edificio)
@@ -52,12 +53,6 @@ const COLOR_OTRO = { fondo: "var(--otro)", texto: "#fff" };
 // El tamaño del nodo crece con la capacidad (hasta 300 personas)
 const radioAula = (capacidad: number | null) =>
   11 + 9 * Math.sqrt(Math.min(capacidad ?? 0, 300) / 300);
-
-// "101(ex-60 AB)-Exclusivo IQ" -> "101"
-const nombreCorto = (nombre: string) => {
-  const corto = nombre.split(/\s*\(|\s*-\s*Exclusivo/i)[0].trim() || nombre;
-  return corto.length > 10 ? corto.slice(0, 9) + "…" : corto;
-};
 
 const recortar = (texto: string, max: number) =>
   texto.length > max ? texto.slice(0, max - 1) + "…" : texto;
@@ -184,8 +179,8 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
   const [soloLibres, setSoloLibres] = useState(true);
   const [seleccionada, setSeleccionada] = useState<aulaSeparadaPorDia | null>(null);
   const [vista, setVista] = useState<Vista>({ x: 0, y: 0, k: 1 });
-  const [completo, setCompleto] = useState(false);
   const panel = useRef<HTMLElement>(null);
+  const { completo, entrar: entrarCompleto, salir: salirCompleto } = usePantallaCompleta(panel, seleccionada != null);
   const contenedor = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const punteros = useRef(new Map<number, { x: number; y: number }>());
@@ -286,35 +281,6 @@ function GrafoAulas({ aulas, reservas, horas, descripcionHorario, selectorHoras,
 
   // Un click que vino de un arrastre no abre nada
   const fueClick = () => arrastre.current < 6;
-
-  // Pantalla completa del navegador; donde no existe (p. ej. iPhone) el panel
-  // igual ocupa toda la ventana por CSS
-  const entrarCompleto = () => {
-    setCompleto(true);
-    panel.current?.requestFullscreen?.().catch(() => {});
-  };
-
-  const salirCompleto = () => {
-    setCompleto(false);
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  };
-
-  useEffect(() => {
-    const alCambiar = () => !document.fullscreenElement && setCompleto(false);
-    document.addEventListener("fullscreenchange", alCambiar);
-    return () => document.removeEventListener("fullscreenchange", alCambiar);
-  }, []);
-
-  useEffect(() => {
-    if (!completo) return;
-    const alTeclear = (e: KeyboardEvent) => e.key == "Escape" && !seleccionada && salirCompleto();
-    window.addEventListener("keydown", alTeclear);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", alTeclear);
-      document.body.style.overflow = "";
-    };
-  }, [completo, seleccionada]);
 
   const lejos = vista.k < 0.45;
 
@@ -466,7 +432,7 @@ interface PropsModal {
   onCerrar: () => void;
 }
 
-function ModalAula({ aula, reservas, horas, onCerrar }: PropsModal) {
+export function ModalAula({ aula, reservas, horas, onCerrar }: PropsModal) {
   const cerrar = useRef<HTMLButtonElement>(null);
 
   // Mismo criterio que armarAulasPorDia: reservas del aula vigentes en esa fecha

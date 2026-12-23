@@ -75,6 +75,12 @@ export const corregirMayusculas = (texto: string) =>
     /[A-Z]/.test(palabra) && !/[a-z]/.test(palabra) ? palabra.toLocaleUpperCase("es-AR") : palabra
   );
 
+// "101(ex-60 AB)-Exclusivo IQ" -> "101"
+export const nombreCorto = (nombre: string) => {
+  const corto = nombre.split(/\s*\(|\s*-\s*Exclusivo/i)[0].trim() || nombre;
+  return corto.length > 10 ? corto.slice(0, 9) + "…" : corto;
+};
+
 // Devuelve "AAAA-MM-DD" del día `dia` en la semana (lunes a domingo) que contiene `fecha`.
 export const fechaDelDia = (fecha: string, dia: string) => {
   const base = new Date(fecha + "T12:00:00");

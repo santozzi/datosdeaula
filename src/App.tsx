@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import logo from "./assets/logo.png";
 import "./App.css";
 
@@ -18,6 +18,9 @@ import {
   corregirMayusculas,
 } from "./models/aula.model.ts";
 import { GrafoAulas } from "./components/GrafoAulas";
+
+// Trae three.js: se descarga recién al abrir la vista 3D
+const Vista3D = lazy(() => import("./components/Vista3D").then((m) => ({ default: m.Vista3D })));
 
 export interface HorasCheckbox {
   hora8: boolean;
@@ -58,7 +61,7 @@ function App() {
   const [edificio, setEdificio] = useState<string>("");
   const [diaDelaSemana, setDiaDelaSemana] = useState<string>("");
   const [fecha, setFecha] = useState<string>(hoy());
-  const [vista, setVista] = useState<"lista" | "grafo">("lista");
+  const [vista, setVista] = useState<"lista" | "grafo" | "3d">("lista");
   const [hora, setHora] = useState<HorasCheckbox>({
     hora8: false,
     hora9: false,
@@ -122,7 +125,7 @@ function App() {
     return filtrarPorHoraCheckbox(hora, reservasFiltradas);
   }, [aulasPorDia, edificio, diaDelaSemana, hora]);
 
-  // El grafo muestra un solo día: el elegido o, si no hay, el de la fecha.
+  // El grafo y la vista 3D muestran un solo día: el elegido o, si no hay, el de la fecha.
   // Sin horas marcadas se evalúa la hora actual.
   const diaGrafo = diaDelaSemana || DIAS[(new Date(fecha + "T12:00:00").getDay() + 6) % 7];
   const horasGrafo = useMemo(() => {
@@ -201,7 +204,7 @@ function App() {
   );
 
   const leyenda = (
-    <ul className="leyenda">
+    <ul className={`leyenda ${vista == "3d" ? "leyenda-3d" : ""}`}>
       <li><span className="punto pc-color"></span>Primer Cuatrimestre</li>
       <li><span className="punto sc-color"></span>Segundo Cuatrimestre</li>
       <li><span className="punto anual-color"></span>Anual</li>
@@ -346,16 +349,21 @@ function App() {
 
         <div className="barra-resultados">
           <span className="resultados">
-            <button
-              className="boton boton-secundario"
-              onClick={() => setVista(vista == "lista" ? "grafo" : "lista")}
-            >
-              {vista == "lista" ? (
-                <>Graph view <span className="beta">beta</span></>
-              ) : (
-                "Vista de lista"
-              )}
-            </button>{" "}
+            {vista != "lista" && (
+              <button className="boton boton-secundario" onClick={() => setVista("lista")}>
+                Vista de lista
+              </button>
+            )}
+            {vista != "grafo" && (
+              <button className="boton boton-secundario" onClick={() => setVista("grafo")}>
+                Graph view <span className="beta">beta</span>
+              </button>
+            )}
+            {vista != "3d" && (
+              <button className="boton boton-secundario" onClick={() => setVista("3d")}>
+                Vista 3D <span className="nuevo">nuevo</span>
+              </button>
+            )}{" "}
             {vista == "lista" && (
               <>
                 <strong>{aulaReserva.length}</strong> {aulaReserva.length == 1 ? "resultado" : "resultados"}
@@ -368,7 +376,20 @@ function App() {
           {leyenda}
         </div>
 
-        {vista == "grafo" ? (
+        {vista == "3d" ? (
+          <Suspense fallback={<section className="panel vacio texto-secundario">Cargando la vista 3D…</section>}>
+            <Vista3D
+              todas={datos.aulas}
+              aulas={aulasGrafo}
+              edificio={edificio}
+              reservas={datos.reservas}
+              horas={horasGrafo}
+              descripcionHorario={horarioGrafo}
+              selectorHoras={selectorHoras("completo-")}
+              leyenda={leyenda}
+            />
+          </Suspense>
+        ) : vista == "grafo" ? (
           <GrafoAulas
             aulas={aulasGrafo}
             reservas={datos.reservas}
